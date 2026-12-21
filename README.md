@@ -55,12 +55,6 @@ Your settings are saved per account and kept between sessions. Auto turn-in and 
 
 The addon finds the turn-ins by matching the stone names in the quest titles. It uses your client's own item names, so it should work in any language. If an item isn't cached yet, it falls back to the English name, and in that case a non-English client may need one more visit to the officer before it starts working.
 
-## Rules and safety
-
-- Free, with no ads and no donation requests.
-- Uses only normal quest and gossip functions, which aren't protected, so it works in or out of combat and never touches secure frames.
-- Sends no chat or addon messages to other players.
-
 ## License
 
 MIT, see [LICENSE](LICENSE).
