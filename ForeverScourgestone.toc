@@ -1,0 +1,9 @@
+## Interface: 16002
+## Title: Forever Scourgestone
+## Notes: Auto turns in Minion's, Invader's and Corruptor's Scourgestones at Argent Dawn officers. Hold Shift to pause. /scourge to toggle.
+## Version: 1.0.0
+## SavedVariables: ForeverScourgestoneDB
+
+Core/Core.lua
+Core/Changelog.lua
+TurnIn.lua
