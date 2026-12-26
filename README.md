@@ -53,7 +53,7 @@ Your settings are saved per account and kept between sessions. Auto turn-in and 
 
 ## Languages
 
-The addon finds the turn-ins by matching the stone names in the quest titles. It uses your client's own item names, so it should work in any language. If an item isn't cached yet, it falls back to the English name, and in that case a non-English client may need one more visit to the officer before it starts working.
+The addon finds the turn-ins by their quest IDs, so it works in any client language.
 
 ## License
 
