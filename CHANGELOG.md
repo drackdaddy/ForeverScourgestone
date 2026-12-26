@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 (2026-12-26)
+
+### Fixed
+- Turn-ins now work in every game language. Before, clients in languages such as German and French didn't recognize the Scourgestone quests.
+- More reliable alongside other quest addons, such as Leatrix Plus with Automate quests on.
+- Turn-ins no longer stop early when your bags are slow to update after a hand-in.
+
 ## 1.0.0 (2026-12-21)
 
 ### Added

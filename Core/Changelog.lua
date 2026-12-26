@@ -8,6 +8,15 @@ local _, ns = ...
 -- Newest first. Keep in step with CHANGELOG.md.
 local CHANGELOG = {
     {
+        version = "1.0.1",
+        date = "2026-12-26",
+        lines = {
+            "Turn-ins now work in every game language. Before, clients in languages such as German and French didn't recognize the Scourgestone quests.",
+            "More reliable alongside other quest addons, such as Leatrix Plus with Automate quests on.",
+            "Turn-ins no longer stop early when your bags are slow to update after a hand-in.",
+        },
+    },
+    {
         version = "1.0.0",
         date = "2026-12-21",
         lines = {

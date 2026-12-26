@@ -9,54 +9,62 @@
 
 local _, ns = ...
 
--- English name is the fallback until the client has cached the item.
+-- need: stones per turn-in. quests: the turn-in's quest ID at each officer.
+-- name: English fallback until the client has cached the item.
 local STONES = {
-    { item = 12840, name = "Minion's Scourgestone",    need = 20 },
-    { item = 12841, name = "Invader's Scourgestone",   need = 10 },
-    { item = 12843, name = "Corruptor's Scourgestone", need = 1  },
+    { item = 12840, name = "Minion's Scourgestone",    need = 20, quests = { 5402, 5408, 5510 } },
+    { item = 12841, name = "Invader's Scourgestone",   need = 10, quests = { 5403, 5407, 5509 } },
+    { item = 12843, name = "Corruptor's Scourgestone", need = 1,  quests = { 5404, 5406, 5508 } },
 }
+
+-- Quest ID -> STONES entry. Matching by ID works in every client language;
+-- localized quest titles often don't contain the item's name.
+local STONE_BY_QUEST = {}
+for _, s in ipairs(STONES) do
+    for _, questID in ipairs(s.quests) do STONE_BY_QUEST[questID] = s end
+end
 
 -- How long to skip a turn-in the game says isn't completable, so we don't
 -- bounce in and out of the quest window.
 local BLOCK_SECONDS = 30
 local blocked = {}
 
+-- The NPC window can come back before the bags show a hand-in, so for a few
+-- seconds after one, don't count more stones than should be left.
+local SETTLE_SECONDS = 3
+local handedIn = {} -- [stone] = { left = stones that should be left, time = GetTime() }
+
 local function ItemName(stone)
     return C_Item.GetItemNameByID(stone.item) or stone.name
 end
 
 local function Count(stone)
-    return C_Item.GetItemCount(stone.item) or 0
+    return C_Item.GetItemCount(stone.item)
 end
 
--- Returns the STONES entry whose item name appears in a quest title
--- ("Minion's Scourgestones"), or nil. Checks localized and English names.
-local function StoneForTitle(title)
-    if type(title) ~= "string" then return nil end
-    local t = title:lower()
-    for _, s in ipairs(STONES) do
-        if t:find(ItemName(s):lower(), 1, true) or t:find(s.name:lower(), 1, true) then
-            return s
-        end
-    end
+-- Stones left to spend, allowing for a hand-in the bags don't show yet.
+local function Spendable(stone)
+    local h = handedIn[stone]
+    if h and GetTime() - h.time < SETTLE_SECONDS then return min(Count(stone), h.left) end
+    return Count(stone)
 end
 
-local function CanTurnIn(title)
-    local s = StoneForTitle(title)
+-- True if questID is a Scourgestone turn-in we have enough stones for.
+local function CanTurnIn(questID)
+    local s = STONE_BY_QUEST[questID]
     if not s then return false end
-    local t = blocked[title]
+    local t = blocked[s]
     if t and GetTime() - t < BLOCK_SECONDS then return false end
-    return Count(s) >= s.need
+    return Spendable(s) >= s.need
 end
 
 local function Paused()
     return not ns.db.enabled or IsShiftKeyDown()
 end
 
--- Title of the quest open in the quest frame, if it is a Scourgestone one.
-local function CurrentStoneQuest()
-    local title = GetTitleText()
-    if StoneForTitle(title) then return title end
+-- STONES entry for the quest open in the quest frame, or nil.
+local function CurrentStone()
+    return STONE_BY_QUEST[GetQuestID()]
 end
 
 -- NPC windows: pick the next turn-in we can afford.
@@ -64,13 +72,13 @@ end
 local function HandleGossip()
     if Paused() then return end
     for _, q in ipairs(C_GossipInfo.GetActiveQuests()) do
-        if CanTurnIn(q.title) then
+        if CanTurnIn(q.questID) then
             C_GossipInfo.SelectActiveQuest(q.questID)
             return
         end
     end
     for _, q in ipairs(C_GossipInfo.GetAvailableQuests()) do
-        if CanTurnIn(q.title) then
+        if CanTurnIn(q.questID) then
             C_GossipInfo.SelectAvailableQuest(q.questID)
             return
         end
@@ -81,13 +89,14 @@ end
 local function HandleGreeting()
     if Paused() then return end
     for i = 1, GetNumActiveQuests() do
-        if CanTurnIn(GetActiveTitle(i)) then
+        if CanTurnIn(GetActiveQuestID(i)) then
             SelectActiveQuest(i)
             return
         end
     end
     for i = 1, GetNumAvailableQuests() do
-        if CanTurnIn(GetAvailableTitle(i)) then
+        local _, _, _, _, questID = GetAvailableQuestInfo(i)
+        if CanTurnIn(questID) then
             SelectAvailableQuest(i)
             return
         end
@@ -98,33 +107,33 @@ end
 
 local function HandleDetail()
     if Paused() then return end
-    if CurrentStoneQuest() then AcceptQuest() end
+    if CurrentStone() then AcceptQuest() end
 end
 
 local function HandleProgress()
     if Paused() then return end
-    local title = CurrentStoneQuest()
-    if not title then return end
+    local s = CurrentStone()
+    if not s then return end
     if IsQuestCompletable() then
         CompleteQuest()
     else
-        blocked[title] = GetTime()
-        ns.Print("not enough stones for " .. title .. ", skipping.")
+        blocked[s] = GetTime()
+        ns.Print("not enough stones to turn in " .. ItemName(s) .. ", skipping.")
     end
 end
 
 local function HandleComplete()
     if Paused() then return end
-    local title = CurrentStoneQuest()
-    if not title then return end
+    local s = CurrentStone()
+    if not s then return end
     local choices = GetNumQuestChoices()
     if choices > 1 then
-        ns.Print("pick a reward for " .. title .. " yourself.")
+        ns.Print("pick a reward for " .. ItemName(s) .. " yourself.")
         return
     end
+    handedIn[s] = { left = Spendable(s) - s.need, time = GetTime() }
     GetQuestReward(choices) -- 0 = no choice, 1 = the only choice
     if ns.db.verbose then
-        local s = StoneForTitle(title)
         -- The bag count updates a moment after the hand-in.
         C_Timer.After(0.5, function()
             ns.Print(("turned in %s (%d left)"):format(ItemName(s), Count(s)))
@@ -132,19 +141,13 @@ local function HandleComplete()
     end
 end
 
--- The quest frames finish setting up after the event fires, so act a tick later.
-local function Later(fn)
-    return function() C_Timer.After(0.05, fn) end
-end
-
-ns.On("GOSSIP_SHOW", Later(HandleGossip))
-ns.On("QUEST_GREETING", Later(HandleGreeting))
-ns.On("QUEST_DETAIL", Later(HandleDetail))
-ns.On("QUEST_PROGRESS", Later(HandleProgress))
-ns.On("QUEST_COMPLETE", Later(HandleComplete))
-
--- Ask the client to cache the item names so localized titles match.
-for _, s in ipairs(STONES) do ItemName(s) end
+-- Act during the event, not on a delay: another quest addon may already have
+-- moved the window on to a different page by the time a delayed call runs.
+ns.On("GOSSIP_SHOW", HandleGossip)
+ns.On("QUEST_GREETING", HandleGreeting)
+ns.On("QUEST_DETAIL", HandleDetail)
+ns.On("QUEST_PROGRESS", HandleProgress)
+ns.On("QUEST_COMPLETE", HandleComplete)
 
 SLASH_FOREVERSCOURGESTONE1 = "/scourge"
 SlashCmdList.FOREVERSCOURGESTONE = function(msg)
