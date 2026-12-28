@@ -17,13 +17,14 @@ Other quests from the same NPC are never touched.
 ## How it works
 
 1. Right-click an Argent Dawn officer who takes Scourgestones.
-2. The addon picks the first Scourgestone turn-in you have enough stones for, accepts it if needed, hands it in and takes the reward.
+2. The addon picks the Scourgestone turn-in you can hand in the most times, accepts it if needed, hands it in and takes the reward.
 3. When the officer's window comes back after a hand-in, the addon moves on to the next turn-in you can afford. It stops when you don't have enough stones for any of them.
 
 After each hand-in it prints a line in chat, such as `turned in Minion's Scourgestone (20 left)`.
 
 A few things it won't do for you:
 
+- **Reopen the window:** the game may close the officer's window after a hand-in, which seems to happen when you only have one kind of stone left. An addon can't open it again, so talk to the officer again to continue. The game's own **Interact With Target** key binding makes that one key press per turn-in.
 - **Reward choices:** if a turn-in offers more than one reward to pick from, the addon stops and asks you to choose.
 - **Not enough stones:** if the game says a turn-in can't be completed yet, the addon skips that turn-in for 30 seconds and tells you, so it doesn't open and close the window over and over.
 
