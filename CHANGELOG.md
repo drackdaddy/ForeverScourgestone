@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 (2026-12-28)
+
+### Changed
+- Changed the hand-in order: the stone you can hand in the most times now goes first. This is meant to keep the officer's window open for more turn-ins when you carry several kinds.
+- If the window still closes, talk to the officer again to continue. This can happen after every turn-in when you only have one kind of stone left.
+
 ## 1.0.1 (2026-12-26)
 
 ### Fixed

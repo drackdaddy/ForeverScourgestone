@@ -49,13 +49,14 @@ local function Spendable(stone)
     return Count(stone)
 end
 
--- True if questID is a Scourgestone turn-in we have enough stones for.
-local function CanTurnIn(questID)
+-- How many times questID can be handed in right now; 0 if it isn't a
+-- Scourgestone turn-in or is being skipped.
+local function TurnInsLeft(questID)
     local s = STONE_BY_QUEST[questID]
-    if not s then return false end
+    if not s then return 0 end
     local t = blocked[s]
-    if t and GetTime() - t < BLOCK_SECONDS then return false end
-    return Spendable(s) >= s.need
+    if t and GetTime() - t < BLOCK_SECONDS then return 0 end
+    return floor(Spendable(s) / s.need)
 end
 
 local function Paused()
@@ -67,40 +68,38 @@ local function CurrentStone()
     return STONE_BY_QUEST[GetQuestID()]
 end
 
--- NPC windows: pick the next turn-in we can afford.
+-- NPC windows: pick the turn-in with the most hand-ins left. The game
+-- seems to close the window after a hand-in when only one kind of stone is
+-- left, so use the kinds up evenly instead of finishing one before the next.
 
 local function HandleGossip()
     if Paused() then return end
+    local most, questID, Select = 0, nil, nil
     for _, q in ipairs(C_GossipInfo.GetActiveQuests()) do
-        if CanTurnIn(q.questID) then
-            C_GossipInfo.SelectActiveQuest(q.questID)
-            return
-        end
+        local left = TurnInsLeft(q.questID)
+        if left > most then most, questID, Select = left, q.questID, C_GossipInfo.SelectActiveQuest end
     end
     for _, q in ipairs(C_GossipInfo.GetAvailableQuests()) do
-        if CanTurnIn(q.questID) then
-            C_GossipInfo.SelectAvailableQuest(q.questID)
-            return
-        end
+        local left = TurnInsLeft(q.questID)
+        if left > most then most, questID, Select = left, q.questID, C_GossipInfo.SelectAvailableQuest end
     end
+    if Select then Select(questID) end
 end
 
 -- Quest-greeting window: NPCs that only offer quests, with no gossip text.
 local function HandleGreeting()
     if Paused() then return end
+    local most, index, Select = 0, nil, nil
     for i = 1, GetNumActiveQuests() do
-        if CanTurnIn(GetActiveQuestID(i)) then
-            SelectActiveQuest(i)
-            return
-        end
+        local left = TurnInsLeft(GetActiveQuestID(i))
+        if left > most then most, index, Select = left, i, SelectActiveQuest end
     end
     for i = 1, GetNumAvailableQuests() do
         local _, _, _, _, questID = GetAvailableQuestInfo(i)
-        if CanTurnIn(questID) then
-            SelectAvailableQuest(i)
-            return
-        end
+        local left = TurnInsLeft(questID)
+        if left > most then most, index, Select = left, i, SelectAvailableQuest end
     end
+    if Select then Select(index) end
 end
 
 -- Quest frame steps: accept if asked, hand in, take the reward.
